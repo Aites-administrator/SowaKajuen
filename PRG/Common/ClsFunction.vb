@@ -4,9 +4,10 @@ Imports System.Windows.Forms
 Imports System.Runtime.InteropServices
 Imports Common.ClsComDatabase
 Imports Common.ClsCommonGlobalData
-
+Imports System.Runtime.CompilerServices
 
 Public Class ClsFunction
+  Private Shared ReadOnly _lockObj As New Object()
 #Region " P/Invoke "
   <DllImport("user32.dll")>
   Private Shared Function SetForegroundWindow(hWnd As IntPtr) As <MarshalAs(UnmanagedType.Bool)> Boolean
@@ -140,6 +141,10 @@ Public Class ClsFunction
         yearPart = Day.Substring(0, 4)
         monthPart = Day.Substring(4, 2)
         dayPart = Day.Substring(6, 2)
+      Case 10
+        yearPart = Day.Substring(0, 4)
+        monthPart = Day.Substring(5, 2)
+        dayPart = Day.Substring(8, 2)
     End Select
 
     If Not IsValidDate(yearPart, monthPart, dayPart) Then
@@ -199,25 +204,106 @@ Public Class ClsFunction
   End Function
 
   'エラーログファイルを出力(文字列出力)
-  Public Shared Sub ComWriteErrLog(ByVal strMsg As Exception,
-                                     Optional ByVal filePath As String = "")
-    If filePath = "" Then filePath = System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "err.log")
-    Call ComWriteLog(strMsg.Message, filePath)
+  'Public Shared Sub ComWriteErrLog(ByVal strMsg As Exception,
+  '                                   Optional ByVal filePath As String = "")
+  '  If filePath = "" Then filePath = System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "err.log")
+  '  Call ComWriteLog(strMsg.Message, filePath)
+  'End Sub
+
+  ''' <summary>
+  ''' 【開発者用】システムエラーログファイルを出力
+  ''' </summary>
+  ''' <param name="prmEx">生の例外オブジェクト</param>
+  Public Shared Sub ComWriteErrLog(ByVal prmEx As Exception,
+                                Optional ByVal chkNoMsg As Boolean = True)
+
+
+
+    ' ローカル変数の頭に「tmp」を付与
+    Dim tmpExeFileName As String = System.IO.Path.GetFileName(System.Windows.Forms.Application.ExecutablePath)
+    Dim tmpActualPath As String = ReadSettingIniFile("ERROR_LOG_PATH", "VALUE")
+    tmpActualPath = tmpActualPath.Replace("%yyyyMMdd%", DateTime.Now.ToString("yyyyMMdd"))
+
+
+    ' --- 致命的エラー（NullReferenceException）を防ぐための安全な文字列組み立て ---
+    Dim tmpSb As New System.Text.StringBuilder()
+    tmpSb.AppendLine($"==================================================")
+    tmpSb.AppendLine($"[発生日時] {DateTime.Now:yyyy/MM/dd HH:mm:ss}")
+    tmpSb.AppendLine($"[実行EXE] {tmpExeFileName}")
+
+    If prmEx IsNot Nothing Then
+      tmpSb.AppendLine($"[例外タイプ] {prmEx.GetType().FullName}")
+      tmpSb.AppendLine($"[生メッセージ] {prmEx.Message}")
+      tmpSb.AppendLine($"[ソース] {prmEx.Source}")
+
+      ' ★TargetSiteがNothingであっても絶対に落ちないように安全に取得
+      If prmEx.TargetSite IsNot Nothing Then
+        tmpSb.AppendLine($"[メソッド] {prmEx.TargetSite.Name}")
+      Else
+        tmpSb.AppendLine($"[メソッド] (取得不可)")
+      End If
+
+      tmpSb.AppendLine($"[スタックトレース]")
+      tmpSb.AppendLine(prmEx.StackTrace)
+
+      If chkNoMsg = False Then
+        Call ComMessageBox(prmEx.Message, tmpExeFileName, typMsgBox.MSG_ERROR)
+      End If
+
+    End If
+
+    tmpSb.AppendLine()
+
+    ' ※画面表示（MessageBox）はハングアップの原因となるため、この関数内からは「完全撤廃」します。
+    ' 実際のファイル書き込み処理（排他制御を内包したComWriteLogなど）を呼び出す
+    Call ComWriteLog(tmpSb.ToString(), tmpActualPath)
   End Sub
+
 
   Public Shared Function ComGetProcTime() As String
     Dim dtNow As Date = Date.Now
     Return dtNow
   End Function
 
-  Public Shared Sub ComWriteLog(ByVal desc As String, ByVal filePath As String)
-    On Error Resume Next
-    Dim strWr As New System.IO.StreamWriter(filePath, True)
-    strWr.WriteLine(desc)
-    strWr.Close()
-    strWr.Dispose()
-    strWr = Nothing
-    On Error GoTo 0
+  Public Shared Sub ComWriteLog(ByVal prmLogLine As String, ByVal prmFilePath As String)
+    'On Error Resume Next
+    'Dim strWr As New System.IO.StreamWriter(filePath, True)
+    'strWr.WriteLine(desc)
+    'strWr.Close()
+    'strWr.Dispose()
+    'strWr = Nothing
+    'On Error GoTo 0
+    ' 引数やファイルパスが空の場合は処理しない
+    If String.IsNullOrEmpty(prmLogLine) OrElse String.IsNullOrEmpty(prmFilePath) Then
+      Return
+    End If
+
+    ' 【排他制御①：スレッド間】同じアプリ内で同時にこの関数が呼ばれた場合、順番待ちにさせる
+    SyncLock _lockObj
+      Try
+        ' ローカル変数の頭に「tmp」を付与
+        Dim tmpDirToCreate As String = Path.GetDirectoryName(prmFilePath)
+
+        ' 出力先フォルダが存在しない場合は自動生成する
+        If Not String.IsNullOrEmpty(tmpDirToCreate) AndAlso Not Directory.Exists(tmpDirToCreate) Then
+          Directory.CreateDirectory(tmpDirToCreate)
+        End If
+
+        ' 【排他制御②：プロセス間・閲覧ロック対策】
+        ' FileShare.ReadWrite を指定してFileStreamを開くことで、OSに対して以下の命令を出します。
+        ' 「このアプリが書き込んでいる一瞬の間、他のEXE（親・子）が書き込もうとしたら数ミリ秒だけ順番待ちにさせてね」
+        ' 「ユーザーがログ確認画面でこのファイルを開いて読み込んでいる最中（Read）でも、邪魔せずに追記させてね」
+        Using tmpFs As New FileStream(prmFilePath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite)
+          Using tmpSw As New StreamWriter(tmpFs, Encoding.UTF8)
+            tmpSw.Write(prmLogLine)
+          End Using
+        End Using
+
+      Catch ex As Exception
+        ' ログ出力自体の失敗時は、システムを巻き添えで落とさないようにOSのデバッグ出力（トレース）に逃がす
+        System.Diagnostics.Trace.WriteLine($"[CRITICAL] ログファイルへの排他書き込みに失敗しました。: {ex.Message}")
+      End Try
+    End SyncLock
   End Sub
 
   Public Shared Sub WriteDetail(dt As DataTable, dgView As DataGridView,
@@ -1236,16 +1322,97 @@ Err_Exit:
     Dim tmpReducedTaxFromDate As String = ReadSettingIniFile("REDUCED_TAX1%_FROM", "VALUE")
     Dim tmpReducedTaxToDate As String = ReadSettingIniFile("REDUCED_TAX1%_TO", "VALUE")
 
-    If prmDate >= Date.Parse(tmpReducedTaxFromDate) AndAlso prmDate <= Date.Parse(tmpReducedTaxToDate) Then
-      tax = 1
-    ElseIf prmItemCd >= 100 Then
-      tax = 10
+    Dim tmpReducedTax1Rate As String = ReadSettingIniFile("REDUCED_TAX1%_RATE", "VALUE")
+    Dim tmpReducedTax8Rate As String = ReadSettingIniFile("REDUCED_TAX8%_RATE", "VALUE")
+    Dim tmptmpStandardTaxRate As String = ReadSettingIniFile("STANDARD_TAX_RATE", "VALUE")
+
+    If prmItemCd >= ITEM_10_CODE Then
+      '標準税率
+      tax = Decimal.Parse(tmptmpStandardTaxRate)
+    ElseIf prmDate >= Date.Parse(tmpReducedTaxFromDate) AndAlso prmDate <= Date.Parse(tmpReducedTaxToDate) Then
+      '軽減剤率 特定期間
+      tax = Decimal.Parse(tmpReducedTax1Rate)
     Else
-      tax = 8
+      '軽減税率 通常期間
+      tax = Decimal.Parse(tmpReducedTax8Rate)
     End If
 
     Return tax
 
   End Function
+
+  ''' <summary>
+  ''' 任意のコントロールがテキストボックスか確認
+  ''' </summary>
+  ''' <param name="prmTarget">確認対象のコントロール</param>
+  ''' <returns>
+  '''  True   - テキストボックスです
+  '''  False  - テキストボックスではありません
+  ''' </returns>
+  ''' <remarks>テキストボックスを継承して作成されたコントロールもテキストボックスとして判断</remarks>
+  Public Shared Function IsTextBox(prmTarget As Control) As Boolean
+    Return IsTargetControl(New TextBox, prmTarget)
+  End Function
+
+  ''' <summary>
+  ''' 任意のコントロールがコンボボックスか確認
+  ''' </summary>
+  ''' <param name="prmTarget">確認対象のコントロール</param>
+  ''' <returns>
+  '''  True   - コンボボックスです
+  '''  False  - コンボボックスではありません
+  ''' </returns>
+  ''' <remarks>コンボボックスを継承して作成されたコントロールもコンボボックスとして判断</remarks>
+  Public Shared Function IsComboBox(prmTarget As Control) As Boolean
+    Return IsTargetControl(New ComboBox, prmTarget)
+  End Function
+
+  ''' <summary>
+  ''' 任意のコントロールの型が指定のコントロールか確認
+  ''' </summary>
+  ''' <param name="prmCtrl">コントロール</param>
+  ''' <param name="prmTarget">確認対象のコントロール</param>
+  ''' <returns>
+  '''  True   - 指定のコントロールです
+  '''  Fale   - 指定のコントロールではありません
+  ''' </returns>
+  ''' <remarks>
+  '''   [prmTarget]の型が[prmCtrl]と一致するか確認
+  '''   ex)
+  '''       if IsTargetControl(new TextBox(),TxtHiduke) then
+  '''       ' TxtHidukeはテキストボックスです
+  '''       else
+  '''       ' TxtHidukeはテキストボックスではありません
+  '''       end if
+  '''  ※ TextBoxを継承して作成されたコントロールもテキストボックスとして判断する
+  ''' </remarks>
+  Public Shared Function IsTargetControl(prmCtrl As Control, prmTarget As Control) As Boolean
+    Dim TargetBaseTypeName As String = prmCtrl.GetType().BaseType().Name
+    Dim TargetTypeName As String = prmCtrl.GetType().Name
+    Dim CtrlName As String = GetControlBaseTypeName(prmTarget.GetType, TargetBaseTypeName)
+    Return CtrlName.ToLower() = TargetTypeName.ToLower()
+  End Function
+
+  Private Shared Function GetControlBaseTypeName(prmType As Type, prmTargetBaseTypeName As String) As String
+    Dim ctrlName As String = prmType.Name
+
+    If prmType.BaseType.Name.ToLower() <> prmTargetBaseTypeName.ToLower() _
+      AndAlso prmType.BaseType.Name.ToLower() <> "Control".ToLower() Then
+      ctrlName = GetControlBaseTypeName(prmType.BaseType, prmTargetBaseTypeName)
+    End If
+
+    Return ctrlName
+  End Function
+
+  ' コントロール一覧を返す
+  Public Shared Function ComGetAllControls(ByVal prmTopObject As Control) As Control()
+    Dim buf As ArrayList = New ArrayList
+    For Each c As Control In prmTopObject.Controls
+      buf.Add(c)
+      buf.AddRange(ComGetAllControls(c))
+    Next
+    Return CType(buf.ToArray(GetType(Control)), Control())
+  End Function
+
 
 End Class

@@ -157,15 +157,17 @@ Public Class KeiryokiMasterOutputService
         Directory.CreateDirectory(outputDir)
         Directory.CreateDirectory(outputScaleDir)
 
-        WriteShiftJis(Path.Combine(outputDir, CreateDownloadFileName(SupplierFileName, ipAddress) & ".CSV"), supplierCsv)
-        WriteShiftJis(Path.Combine(outputDir, CreateDownloadFileName(ItemFileName, ipAddress) & ".CSV"), itemCsv)
+        '1台分のみファイル出力する
+        If ipAddress = dtScale.Rows(0).Item("ip_address").ToString Then
+          WriteShiftJis(Path.Combine(outputDir, CreateDownloadFileName(SupplierFileName, ipAddress) & ".CSV"), supplierCsv)
+          WriteShiftJis(Path.Combine(outputDir, CreateDownloadFileName(ItemFileName, ipAddress) & ".CSV"), itemCsv)
+          WriteShiftJis(Path.Combine(outputDir, TantoFileName), tantoCsv)
+        End If
 
+        '計量器取得用は全台分のみファイル出力する
         WriteShiftJis(Path.Combine(outputScaleDir, CreateDownloadFileName(SupplierFileName, ipAddress) & ".CSV"), supplierCsv)
         WriteShiftJis(Path.Combine(outputScaleDir, CreateDownloadFileName(ItemFileName, ipAddress) & ".CSV"), itemCsv)
-
-        WriteShiftJis(Path.Combine(outputDir, TantoFileName), tantoCsv)
         WriteShiftJis(Path.Combine(outputScaleDir, TantoFileName), tantoCsv)
-
 
       Next
     Catch ex As Exception

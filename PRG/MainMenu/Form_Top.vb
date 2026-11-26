@@ -115,9 +115,13 @@ Public Class Form_Top
     Form_Results.ShowDialog()
     Me.ActiveControl = Me.CloseButton
   End Sub
+
   Private Sub PictureBox_OutPut_Click(sender As Object, e As EventArgs) Handles PictureBox_OutPut.Click
-    Form_OutPut.ShowDialog()
-    Me.ActiveControl = Me.CloseButton
+    Try
+      OpenFormOutPut()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub PictureBox_Log_Click(sender As Object, e As EventArgs) Handles PictureBox_Log.Click
@@ -241,7 +245,11 @@ Public Class Form_Top
     LblMessage.Text = "待機中"
   End Sub
   Private Sub OutPutButton_Click(sender As Object, e As EventArgs) Handles OutPutButton.Click
-    OpenFormOutPut()
+    Try
+      OpenFormOutPut()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
   Private Sub LogButton_Click(sender As Object, e As EventArgs) Handles LogButton.Click
     Form_Log.ShowDialog()

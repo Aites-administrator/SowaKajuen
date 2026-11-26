@@ -54,74 +54,79 @@ Module Module_ItemMasterDownload
     Console.WriteLine("商品マスタ受信処理開始")
     Console.WriteLine("******************************")
 
-    ClsSetMessage = New SetMessage("商品マスタ受信処理開始")
-    Dim Para_ScaleNumber As String = String.Empty
-    If ScaleNumber.Length > 0 Then
-      For i As Integer = 0 To ScaleNumber.Length - 1
-        If i = 0 Then
-          Para_ScaleNumber = ScaleNumber(i)
-        Else
-          Para_ScaleNumber = Para_ScaleNumber + "," + ScaleNumber(i)
-        End If
-      Next
-      Console.WriteLine("対象号機番号 ：" & Para_ScaleNumber)
-      Console.WriteLine("******************************")
-    End If
-
-
-    '「計量器マスタ」取得
-    Call SelectScaleMaster(Para_ScaleNumber, SqlServer, UnitNumberArray)
-
-    '引数定義
-    Dim dtNow As DateTime = DateTime.Now
-    Dim DownloadOrgPath As String
-    Dim DownloadPath As String
-    Dim BackupPath As String
-    'Dim UpLoadFile As String
-    Dim URL As String
-
-    '計量器毎にループ（実績）
-    For j As Integer = 0 To UnitNumberArray.Length - 1
-      tmpFileName = CreateDownloadFileName(FILE_NAME_BASE, UnitNumberArray(j))
-      Console.WriteLine(UnitNumberArray(j) & "号機の商品マスタ受信処理 START")
-      Console.WriteLine("******************************")
-      DownloadOrgPath = FtpDownloadPath & "/" & UnitNumberArray(j) & "/" & tmpFileName & "_org" & ".CSV"
-      DownloadPath = FtpDownloadPath & "/" & UnitNumberArray(j) & "/" & tmpFileName & ".CSV"
-      BackupPath = FtpBackupPath & "/" & UnitNumberArray(j) & "/" & tmpFileName & "_" & dtNow.ToString("yyMMddHHmmss") & ".CSV"
-      URL = "ftp://localhost" & "/" & UnitNumberArray(j) & "/" & tmpFileName & ".CSV"
-      Call DownloadFtp(DownloadOrgPath, DownloadPath, BackupPath, URL, UnitNumberArray(j))
-      System.Threading.Thread.Sleep(2000)
-      'ログ登録　＆ 削除ファイル送信
-      If ErrorJudFlg Then
-        InsertTRNLOG(UnitNumberArray(j), "NG", "", "商品マスタ受信失敗", SqlServer, "Module_ItemMasterDownload")
-        Console.WriteLine("商品マスタ受信処理失敗")
-        Console.WriteLine("号機番号 ： " & UnitNumberArray(j))
+    Try
+      ClsSetMessage = New SetMessage("商品マスタ受信処理開始")
+      Dim Para_ScaleNumber As String = String.Empty
+      If ScaleNumber.Length > 0 Then
+        For i As Integer = 0 To ScaleNumber.Length - 1
+          If i = 0 Then
+            Para_ScaleNumber = ScaleNumber(i)
+          Else
+            Para_ScaleNumber = Para_ScaleNumber + "," + ScaleNumber(i)
+          End If
+        Next
+        Console.WriteLine("対象号機番号 ：" & Para_ScaleNumber)
         Console.WriteLine("******************************")
-        'ClsSetMessage.SetMessage("実績受信処理失敗")
-      Else
-        InsertTRNLOG(UnitNumberArray(j), "OK", "", "商品マスタ受信成功", SqlServer, "Module_ItemMasterDownload")
-        Console.WriteLine("商品マスタ受信処理成功")
-        Console.WriteLine("号機番号 ： " & UnitNumberArray(j))
-        Console.WriteLine("******************************")
-        'UpLoadFile = FtpDelete & "/40TRAN" & FileNameDigits & UnitNumberArray(j) & ".DEL"
-        'URL = "ftp://" & IpAddressArray(j) & "/40TRAN" & FileNameDigits & UnitNumberArray(j) & ".DEL"
-        'DelUploadFtp(UpLoadFile, URL, UnitNumberArray(j))
-        System.Threading.Thread.Sleep(2000)
-        'ClsSetMessage.SetMessage("実績受信処理成功")
       End If
-      Console.WriteLine(UnitNumberArray(j) & "号機の商品マスタ受信処理 END")
+
+
+      '「計量器マスタ」取得
+      Call SelectScaleMaster(Para_ScaleNumber, SqlServer, UnitNumberArray)
+
+      '引数定義
+      Dim dtNow As DateTime = DateTime.Now
+      Dim DownloadOrgPath As String
+      Dim DownloadPath As String
+      Dim BackupPath As String
+      'Dim UpLoadFile As String
+      Dim URL As String
+
+      '計量器毎にループ（実績）
+      For j As Integer = 0 To UnitNumberArray.Length - 1
+        tmpFileName = CreateDownloadFileName(FILE_NAME_BASE, UnitNumberArray(j))
+        Console.WriteLine(UnitNumberArray(j) & "号機の商品マスタ受信処理 START")
+        Console.WriteLine("******************************")
+        DownloadOrgPath = FtpDownloadPath & "/" & UnitNumberArray(j) & "/" & tmpFileName & "_org" & ".CSV"
+        DownloadPath = FtpDownloadPath & "/" & UnitNumberArray(j) & "/" & tmpFileName & ".CSV"
+        BackupPath = FtpBackupPath & "/" & UnitNumberArray(j) & "/" & tmpFileName & "_" & dtNow.ToString("yyMMddHHmmss") & ".CSV"
+        URL = "ftp://localhost" & "/" & UnitNumberArray(j) & "/" & tmpFileName & ".CSV"
+        Call DownloadFtp(DownloadOrgPath, DownloadPath, BackupPath, URL, UnitNumberArray(j))
+        System.Threading.Thread.Sleep(2000)
+        'ログ登録　＆ 削除ファイル送信
+        If ErrorJudFlg Then
+          InsertTRNLOG(UnitNumberArray(j), "NG", "", "商品マスタ受信失敗", SqlServer, "Module_ItemMasterDownload")
+          Console.WriteLine("商品マスタ受信処理失敗")
+          Console.WriteLine("号機番号 ： " & UnitNumberArray(j))
+          Console.WriteLine("******************************")
+          'ClsSetMessage.SetMessage("実績受信処理失敗")
+        Else
+          InsertTRNLOG(UnitNumberArray(j), "OK", "", "商品マスタ受信成功", SqlServer, "Module_ItemMasterDownload")
+          Console.WriteLine("商品マスタ受信処理成功")
+          Console.WriteLine("号機番号 ： " & UnitNumberArray(j))
+          Console.WriteLine("******************************")
+          'UpLoadFile = FtpDelete & "/40TRAN" & FileNameDigits & UnitNumberArray(j) & ".DEL"
+          'URL = "ftp://" & IpAddressArray(j) & "/40TRAN" & FileNameDigits & UnitNumberArray(j) & ".DEL"
+          'DelUploadFtp(UpLoadFile, URL, UnitNumberArray(j))
+          System.Threading.Thread.Sleep(2000)
+          'ClsSetMessage.SetMessage("実績受信処理成功")
+        End If
+        Console.WriteLine(UnitNumberArray(j) & "号機の商品マスタ受信処理 END")
+        Console.WriteLine("******************************")
+      Next
+      Console.WriteLine("*******************************************************************************")
+      Console.WriteLine("***    *****     *****     ******    ***** *** *****    ***********************")
+      Console.WriteLine("*** ********** ******* *** ****** ********  ** ***** *** **********************")
+      Console.WriteLine("***    ******* *******     ******   ****** * * ***** *** **********************")
+      Console.WriteLine("*** ********** ******* ********** ******** **  ***** *** **********************")
+      Console.WriteLine("*** ********** ******* **********    ***** *** *****    ***********************")
+      Console.WriteLine("*******************************************************************************")
+      Console.WriteLine("商品マスタ受信処理終了")
       Console.WriteLine("******************************")
-    Next
-    Console.WriteLine("*******************************************************************************")
-    Console.WriteLine("***    *****     *****     ******    ***** *** *****    ***********************")
-    Console.WriteLine("*** ********** ******* *** ****** ********  ** ***** *** **********************")
-    Console.WriteLine("***    ******* *******     ******   ****** * * ***** *** **********************")
-    Console.WriteLine("*** ********** ******* ********** ******** **  ***** *** **********************")
-    Console.WriteLine("*** ********** ******* **********    ***** *** *****    ***********************")
-    Console.WriteLine("*******************************************************************************")
-    Console.WriteLine("商品マスタ受信処理終了")
-    Console.WriteLine("******************************")
-    Console.WriteLine("このウィンドウを閉じるには、任意のキーを押してください...")
+      Console.WriteLine("このウィンドウを閉じるには、任意のキーを押してください...")
+      Environment.ExitCode = 0
+    Catch ex As Exception
+      Environment.ExitCode = 1
+    End Try
 
   End Sub
 
@@ -213,6 +218,7 @@ Module Module_ItemMasterDownload
       Console.WriteLine(ex.Message)
       Console.WriteLine("号機番号 ： " & UnitNumber & ", " & "ファイル名 : " & FILE_NAME)
       Console.WriteLine("******************************")
+      Throw New Exception("DownloadFtp Error")
     End Try
   End Sub
 
@@ -261,6 +267,7 @@ Module Module_ItemMasterDownload
       Call ComWriteErrLog("Module_Download",
                               System.Reflection.MethodBase.GetCurrentMethod().Name, ex.Message)
       InsertTRNLOG(UnitNumber, "", FILE_NAME, ex.Message, SqlServer, "Module_ItemMasterDownload")
+      Throw New Exception("DelUploadFtp Error")
     End Try
   End Sub
 
@@ -370,7 +377,7 @@ Module Module_ItemMasterDownload
     sql &= ",     JituKanri"
     sql &= ",     Irisu"
     sql &= ",     Tani"
-    sql &= ",     Iro"
+    'sql &= ",     Iro"
     sql &= ",     Size"
     sql &= ",     ShohinKBN1"
     sql &= ",     ShohinKBN2"

@@ -84,7 +84,11 @@ Public Class Form_TokuisakiShohinMasterList
   End Sub
 
   Private Sub CreateButton_Click(sender As Object, e As EventArgs) Handles CreateButton.Click
-    ClickCreateButton()
+    Try
+      ClickCreateButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub ClickCreateButton()
@@ -110,7 +114,11 @@ Public Class Form_TokuisakiShohinMasterList
   End Sub
 
   Private Sub UpdateButton_Click(sender As Object, e As EventArgs) Handles UpdateButton.Click
-    ClickUpdateButton()
+    Try
+      ClickUpdateButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub ClickUpdateButton()
@@ -135,7 +143,11 @@ Public Class Form_TokuisakiShohinMasterList
 
   End Sub
   Private Sub DeleteButton_Click(sender As Object, e As EventArgs) Handles DeleteButton.Click
-    ClickDeleteButton()
+    Try
+      ClickDeleteButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub ClickDeleteButton()

@@ -189,6 +189,9 @@ Public Class ClsAutoCommunication
           'ComMessageBox("得意先開始", "テスト", typMsgBox.MSG_NORMAL)
           Dim p As System.Diagnostics.Process = System.Diagnostics.Process.Start(DownloadExe)
           p.WaitForExit()
+          If p.ExitCode <> 0 Then
+            Throw New Exception("得意先マスタの受信に失敗しました。")
+          End If
           'ComMessageBox("実績受信終了しました。" & vbCrLf & "処理結果をご確認下さい。", "確認", typMsgBox.MSG_NORMAL, typMsgBoxButton.BUTTON_OK)
           SelectFtpResult()
         Case "ItemMasterDownload"
@@ -202,6 +205,9 @@ Public Class ClsAutoCommunication
           'ComMessageBox("商品開始", "テスト", typMsgBox.MSG_NORMAL)
           Dim p As System.Diagnostics.Process = System.Diagnostics.Process.Start(DownloadExe)
           p.WaitForExit()
+          If p.ExitCode <> 0 Then
+            Throw New Exception("商品マスタの受信に失敗しました。")
+          End If
           'ComMessageBox("実績受信終了しました。" & vbCrLf & "処理結果をご確認下さい。", "確認", typMsgBox.MSG_NORMAL, typMsgBoxButton.BUTTON_OK)
           SelectFtpResult()
         Case "TantoshaMasterDownload"
@@ -214,6 +220,9 @@ Public Class ClsAutoCommunication
           'ComMessageBox("担当者開始", "テスト", typMsgBox.MSG_NORMAL)
           Dim p As System.Diagnostics.Process = System.Diagnostics.Process.Start(DownloadExe)
           p.WaitForExit()
+          If p.ExitCode <> 0 Then
+            Throw New Exception("担当者マスタの受信に失敗しました。")
+          End If
           'ComMessageBox("実績受信終了しました。" & vbCrLf & "処理結果をご確認下さい。", "確認", typMsgBox.MSG_NORMAL, typMsgBoxButton.BUTTON_OK)
           SelectFtpResult()
         Case "DownLoad"

@@ -3,6 +3,7 @@ Imports Common
 Imports Common.ClsFunction
 Imports T.R.ZCommonCtrl
 
+
 Public Class Form_TokuisakiShohinMasterDetail
   Inherits FormBase
 
@@ -30,6 +31,9 @@ Public Class Form_TokuisakiShohinMasterDetail
   ''' 実績一覧フォーム
   ''' </summary>
   Private Shadows parentForm As Form_TokuisakiShohinMasterList
+
+  ' 画面の内容が変更されたかどうかを保持するフラグ
+  Private _isDirty As Boolean = False
 
   ''' <summary>
   ''' 親フォームを連携するためのコンストラクタ
@@ -72,6 +76,14 @@ Public Class Form_TokuisakiShohinMasterDetail
     CmbMstCustomerValidating(CmbMstCustomer1, TxtTokuName)
     CmbMstItemValidating(CmbMstItem1, TxtItemName)
 
+    ' 画面内のすべてのTextBoxとComboBoxの「値変更イベント」を一括で紐付ける（最小化の肝）
+    For Each tmpCtrl As Control In ComGetAllControls(Me)
+      If IsTextBox(tmpCtrl) Then
+        AddHandler DirectCast(tmpCtrl, TextBox).TextChanged, AddressOf SetDirtyFlag
+      ElseIf IsComboBox(tmpCtrl) Then
+        AddHandler DirectCast(tmpCtrl, ComboBox).SelectedIndexChanged, AddressOf SetDirtyFlag
+      End If
+    Next
 
   End Sub
 
@@ -97,7 +109,11 @@ Public Class Form_TokuisakiShohinMasterDetail
 
 
   Private Sub CreateButton_Click(sender As Object, e As EventArgs) Handles BtnCreate.Click
-    ClickCreateButton()
+    Try
+      ClickCreateButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub ClickCreateButton()
@@ -153,7 +169,19 @@ Public Class Form_TokuisakiShohinMasterDetail
   End Sub
 
   Private Sub Form_TokuisakiShohinMasterDetail_Closing(sender As Object, e As CancelEventArgs) Handles Me.Closing
-    parentForm.Enabled = True
+
+    If _isDirty Then
+      Dim tmpResult As DialogResult = MessageBox.Show("内容が変更されています。保存せずに閉じますか？",
+                                                            "確認", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
+      If tmpResult = DialogResult.No Then
+        e.Cancel = True ' 👈 画面が閉じるのをブロック（阻止）する
+      Else
+        parentForm.Enabled = True
+      End If
+    Else
+      parentForm.Enabled = True
+    End If
+
   End Sub
 
 
@@ -236,10 +264,10 @@ Public Class Form_TokuisakiShohinMasterDetail
             ' 更新成功
             .TrnCommit()
             MessageBox.Show("登録処理完了しました。", "完了", MessageBoxButtons.OK, MessageBoxIcon.Information)
-            ' 一覧画面データ更新
-            'Form_TokuisakiShohinMasterList.SelectScaleMaster()
-            ' 一覧画面件数更新
-            'Form_TokuisakiShohinMasterList.GetRowCount(Form_TokuisakiShohinMasterList.DeletedDisplayCheckBox.Checked)
+            '一覧画面データ更新
+            Form_TokuisakiShohinMasterList.SelectScaleMaster()
+            '一覧画面件数更新
+            Form_TokuisakiShohinMasterList.GetRowCount(Form_TokuisakiShohinMasterList.DeletedDisplayCheckBox.Checked)
 
             MeClose()
           Else
@@ -652,6 +680,14 @@ Public Class Form_TokuisakiShohinMasterDetail
       e.Cancel = True
     End If
 
+  End Sub
+
+  ''' <summary>
+  ''' コントロールの値が変更されたときに一斉に呼び出される共通のイベント関数
+  ''' </summary>
+  Private Sub SetDirtyFlag(prmSender As Object, prmE As EventArgs)
+    ' いずれかの値が変わったらフラグをTrueにする
+    _isDirty = True
   End Sub
 
 End Class

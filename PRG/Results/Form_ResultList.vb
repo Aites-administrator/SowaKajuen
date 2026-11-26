@@ -198,7 +198,11 @@ Public Class Form_ResultList
 
 
   Private Sub CreateButton_Click(sender As Object, e As EventArgs) Handles CreateButton.Click
-    ClickCreateButton()
+    Try
+      ClickCreateButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub ClickCreateButton()
@@ -295,7 +299,7 @@ Public Class Form_ResultList
         InsertData("SMstKBN") = tmpShohinDt.Rows(0).Item("SMstKBN").ToString
         InsertData("Ku") = Me.CmbMstUriKbn1.Text
         'InsertData("SokoCD") = ""
-        InsertData("Irisu") = "0" 'DataRow.Cells("個数").Value
+        InsertData("Irisu") = DataRow.Cells("個数").Value
         InsertData("Hakosu") = DataRow.Cells("定貫タイプ").Value
         InsertData("Suryo") = DataRow.Cells("数量").Value
         InsertData("Tani") = DataRow.Cells("単位").Value
@@ -320,7 +324,7 @@ Public Class Form_ResultList
         InsertData("UriTanka") = "0"
         InsertData("Baikagaku") = "0"
         InsertData("Kikaku") = "0"
-        InsertData("Iro") = DataRow.Cells("尾数").Value 'tmpShohinDt.Rows(0).Item("Iro").ToString
+        InsertData("Irisu") = DataRow.Cells("個数").Value 'tmpShohinDt.Rows(0).Item("Iro").ToString
         InsertData("Size") = tmpShohinDt.Rows(0).Item("Size").ToString
         InsertData("JutyuSu") = ""
         InsertData("Kingaku") = DataRow.Cells("金額").Value
@@ -511,7 +515,11 @@ Public Class Form_ResultList
   End Sub
 
   Private Sub CloseButton_Click(sender As Object, e As EventArgs) Handles CloseButton.Click
-    ClickCloseButton()
+    Try
+      ClickCloseButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub Form_ResultList_Closing(sender As Object, e As CancelEventArgs) Handles Me.Closing
@@ -911,7 +919,7 @@ Public Class Form_ResultList
     sql &= "    ,	Genka AS Genka "
     sql &= "    ,	ZeiKBN AS ZeiKBN "
     sql &= "    ,	ZeikomiKBN AS ZeikomiKBN "
-    sql &= "    ,	Iro AS Iro "
+    sql &= "    ,	Irisu AS Irisu "
     sql &= "    ,	Size AS Size "
     sql &= " FROM MST_SHOHIN "
     sql &= " WHERE 1 = 1 "
@@ -967,7 +975,7 @@ Public Class Form_ResultList
     sql &= "	,	TyokuCD 直送先コード "
     sql &= "	,	ShohinCD ShohinCD "
     sql &= "	,	ShohinNM ShohinNM "
-    sql &= "	,	Iro Iro"
+    'sql &= "	,	Iro Iro"
     sql &= "	,	Irisu Irisu"
     sql &= "	,	Tani Tani "
     sql &= "	,	JutyuSu 受注数 "
@@ -1051,7 +1059,11 @@ Public Class Form_ResultList
 
 
   Private Sub BtnAddGyo_Click(sender As Object, e As EventArgs) Handles BtnAddGyo.Click
-    ClickAddGyoButton()
+    Try
+      ClickAddGyoButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub ClickAddGyoButton()
@@ -1187,7 +1199,7 @@ Public Class Form_ResultList
       DataGridView1.Rows(tmpCnt).Cells("行No").Value = tmpRow("GyoNo").ToString
       DataGridView1.Rows(tmpCnt).Cells("商品コード").Value = tmpRow("ShohinCD").ToString
       DataGridView1.Rows(tmpCnt).Cells("商品名").Value = tmpRow("ShohinNM").ToString
-      DataGridView1.Rows(tmpCnt).Cells("尾数").Value = tmpRow("Iro").ToString 'tmpRow("Irisu").ToString
+      DataGridView1.Rows(tmpCnt).Cells("個数").Value = tmpRow("Irisu").ToString
       DataGridView1.Rows(tmpCnt).Cells("単位").Value = tmpRow("Tani").ToString
       DataGridView1.Rows(tmpCnt).Cells("定貫タイプ").Value = tmpRow("Hakosu").ToString
       DataGridView1.Rows(tmpCnt).Cells("数量").Value = tmpRow("Suryo").ToString
@@ -1250,8 +1262,8 @@ Public Class Form_ResultList
       .Columns("商品コード").AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells
       .Columns("商品コード").MinimumWidth = 100
 
-      .Columns("尾数").AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells
-      .Columns("尾数").MinimumWidth = 80
+      .Columns("個数").AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells
+      .Columns("個数").MinimumWidth = 80
 
       .Columns("単位").AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells
       .Columns("単位").MinimumWidth = 80
@@ -1329,7 +1341,7 @@ Public Class Form_ResultList
       .Columns.Add(SetColumn("商品名"))
       .Columns.Add(SetColumn("定貫タイプ"))
       .Columns.Add(SetColumn("数量"))
-      .Columns.Add(SetColumn("尾数"))
+      .Columns.Add(SetColumn("個数"))
       .Columns.Add(SetColumn("単位"))
       .Columns.Add(SetColumn("単価"))
       .Columns.Add(SetColumn("金額"))

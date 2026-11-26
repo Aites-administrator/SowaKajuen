@@ -116,7 +116,10 @@ Module Module_Download
           End If
         Next
       Next
+      Environment.ExitCode = 0
+
     Catch ex As Exception
+      Environment.ExitCode = 1
       Throw New Exception(ex.Message)
     End Try
 
@@ -479,7 +482,7 @@ Module Module_Download
     sql &= ",     JituKanri"
     sql &= ",     Irisu"
     sql &= ",     Tani"
-    sql &= ",     Iro"
+    'sql &= ",     Iro"
     sql &= ",     Size"
     sql &= ",     ShohinKBN1"
     sql &= ",     ShohinKBN2"
@@ -920,10 +923,12 @@ Module Module_Download
       Dim tmpBaika As String = prmDataRow("TANKA").ToString
       Dim tmpBaiKingaku As String = prmDataRow("KINGAKU").ToString
 
+      Dim tmpDeliveryDate As Date = Now ' 納品日（計量器よりデータ受信時は本日日付を納品日とする）
+
       rtnDic("Denku") = "0"
       rtnDic("UketukeDay") = tmpHiduke
-      rtnDic("NohinDay") = Now.ToString("yyyyMMdd")
-      rtnDic("SeikyuDay") = Now.ToString("yyyyMMdd")
+      rtnDic("NohinDay") = tmpDeliveryDate.ToString("yyyyMMdd")
+      rtnDic("SeikyuDay") = tmpDeliveryDate.ToString("yyyyMMdd")
       rtnDic("DenNo") = prmDenpyoNo
       rtnDic("GyoNo") = prmGyoNo
       rtnDic("TokuiCD") = tmpTokuisakiCd
@@ -955,7 +960,7 @@ Module Module_Download
       rtnDic("Arari") = Decimal.Parse(tmpKingaku) - Decimal.Parse(tmpGenKingaku)
       rtnDic("ZeiKBN") = tmpSDr("ZeiKBN").ToString
 
-      Dim tmpZeiritsu As Decimal = GetTaxRate(Now.ToString("yyyy/MM/dd"), Integer.Parse(tmpShohinCd))
+      Dim tmpZeiritsu As Decimal = GetTaxRate(tmpDeliveryDate.ToString("yyyy/MM/dd"), Integer.Parse(tmpShohinCd))
       Dim kingaku As Decimal = CDec(tmpKingaku)
       Dim zeinuki As Decimal = Math.Floor(kingaku * tmpZeiritsu / (100 + tmpZeiritsu))
 
@@ -967,7 +972,7 @@ Module Module_Download
       rtnDic("DojiNyukaKBN") = "1"
       rtnDic("UriTanka") = tmpBaika
       rtnDic("Baikagaku") = tmpBaiKingaku
-      rtnDic("Iro") = prmDataRow("FREE3_NM").ToString
+      'rtnDic("Iro") = prmDataRow("FREE3_NM").ToString
       rtnDic("JutyuSu") = "0"
       rtnDic("Kingaku") = tmpKingaku
       rtnDic("Gouki") = prmDataRow("MACHINE_NUMBER").ToString
@@ -1046,26 +1051,37 @@ Module Module_Download
   Private Sub GetDenpyoNo(ByRef prmDenpyoNo As String, ByRef prmGyoNo As Integer, prmChkSaiban As Boolean)
     Dim tmpDt As New DataTable
     Dim tmpBeforeDenpyoNo As String = prmDenpyoNo
-    '伝票番号取得
-    SqlServer.GetResult(tmpDt, GetDenpyoNoSql)
-    prmDenpyoNo = tmpDt.Rows(0).Item("DenNo").ToString
 
-    If prmChkSaiban Then
-      prmDenpyoNo = (Integer.Parse(prmDenpyoNo) + 1).ToString.PadLeft(DENPYO_NUMBER_LENGTH, "0"c)
-    End If
+    Try
+      '伝票番号取得
+      SqlServer.GetResult(tmpDt, GetDenpyoNoSql)
+      prmDenpyoNo = tmpDt.Rows(0).Item("DenNo").ToString
 
-    If (tmpBeforeDenpyoNo <> prmDenpyoNo) Then
-      prmGyoNo = 1
-    Else
-      prmGyoNo = prmGyoNo + 1
-    End If
-    If prmDenpyoNo.Length > DENPYO_NUMBER_LENGTH Then
-      prmDenpyoNo = "1".PadLeft(DENPYO_NUMBER_LENGTH, "0"c)
-      prmGyoNo = 1
-    End If
+      If prmChkSaiban Then
+        prmDenpyoNo = (Integer.Parse(prmDenpyoNo) + 1).ToString.PadLeft(DENPYO_NUMBER_LENGTH, "0"c)
+      End If
 
-    '伝票番号テーブル更新
-    SqlServer.Execute(UpdDenNo(prmDenpyoNo))
+      If (tmpBeforeDenpyoNo <> prmDenpyoNo) Then
+        prmGyoNo = 1
+      Else
+        prmGyoNo = prmGyoNo + 1
+      End If
+      If prmDenpyoNo.Length > DENPYO_NUMBER_LENGTH Then
+        prmDenpyoNo = "1".PadLeft(DENPYO_NUMBER_LENGTH, "0"c)
+        prmGyoNo = 1
+      End If
+
+      '伝票番号テーブル更新
+      SqlServer.Execute(UpdDenNo(prmDenpyoNo))
+    Catch ex As Exception
+      Call ComWriteErrLog(If(New StackFrame(1).GetMethod()?.Name, "不明") _
+                        , System.Reflection.MethodBase.GetCurrentMethod().Name _
+                        , ex.Message)
+
+      Throw New Exception("伝票番号の取得に失敗しました")
+    Finally
+      tmpDb.Dispose()
+    End Try
 
   End Sub
 

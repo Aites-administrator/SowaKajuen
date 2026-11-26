@@ -550,16 +550,28 @@ Public Class NohinPrint
   End Sub
 
   Private Sub BtnAdd_Click(sender As Object, e As EventArgs) Handles BtnAdd.Click
-    ClickAddButton()
+    Try
+      ClickAddButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
 
   Private Sub CreateButton_Click(sender As Object, e As EventArgs) Handles BtnEdit.Click
-    ClickEditButton()
+    Try
+      ClickEditButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub BtnDelete_Click(sender As Object, e As EventArgs) Handles BtnDelete.Click
-    ClickDeleteButton()
+    Try
+      ClickDeleteButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
 
@@ -601,6 +613,11 @@ Public Class NohinPrint
     Me.Close()
   End Sub
 
+  ''' <summary>
+  ''' 発行ボタン押下時しょり
+  ''' </summary>
+  ''' <param name="sender"></param>
+  ''' <param name="e"></param>
   Private Sub BtnPrint_Click(sender As Object, e As EventArgs) Handles BtnPrint.Click
     ClickPrintButton()
 
@@ -827,14 +844,14 @@ Public Class NohinPrint
         Exit Sub
       End If
 
-      Dim dtFrom As Date = DateTime.Parse(TxtKakouDayFrom.Text)
-      Dim dtTo As Date = DateTime.Parse(TxtKakouDayTo.Text)
-      If dtTo > dtFrom.AddYears(5) Then
-        ComMessageBox("日付の範囲は5年未満で設定してください。", PRG_TITLE, typMsgBox.MSG_WARNING)
+      'Dim dtFrom As Date = DateTime.Parse(TxtKakouDayFrom.Text)
+      'Dim dtTo As Date = DateTime.Parse(TxtKakouDayTo.Text)
+      'If dtTo > dtFrom.AddYears(5) Then
+      '  ComMessageBox("日付の範囲は5年未満で設定してください。", PRG_TITLE, typMsgBox.MSG_WARNING)
 
-        e.Cancel = True
-        Exit Sub
-      End If
+      '  e.Cancel = True
+      '  Exit Sub
+      'End If
 
     End If
 
@@ -887,7 +904,13 @@ Public Class NohinPrint
   End Sub
 
   Private Sub NohinPrint_Activated(sender As Object, e As EventArgs) Handles Me.Activated
-    DispGrid()
+    If ChkSearchCondition() Then
+      Try
+        DispGrid()
+      Catch ex As Exception
+        ComWriteErrLog(ex, False)
+      End Try
+    End If
   End Sub
 
   Private Sub Control_Enter(sender As Object, e As EventArgs) Handles CmbMstCustomer1From.Enter, CmbMstCustomer1To.Enter, CmbMstTanto1.Enter, TxtKakouDayFrom.Enter, TxtKakouDayTo.Enter, TxtDenNo.Enter
@@ -926,4 +949,52 @@ Public Class NohinPrint
 
   End Sub
 
+  ''' <summary>
+  ''' 検索条件確認
+  ''' </summary>
+  ''' <remarks>
+  ''' 検索を行ってよいか確認
+  ''' </remarks>
+  ''' <returns>
+  ''' True  : 検索可
+  ''' False : 検索不可
+  ''' </returns>
+  Private Function ChkSearchCondition() As Boolean
+    Dim tmpDateFrom As String = Me.TxtKakouDayFrom.Text
+    Dim tmpDateTo As String = Me.TxtKakouDayTo.Text
+
+    ' 開始日・終了日のどちらも入力されていない
+    ' 日付を必須にする場合はここの条件をorに変更する
+    If String.IsNullOrEmpty(tmpDateFrom) _
+        AndAlso String.IsNullOrEmpty(tmpDateTo) Then
+      Return False
+    End If
+
+    ' 開始日が不正な形式で入力されている
+    If (False = String.IsNullOrEmpty(tmpDateFrom) AndAlso False = IsDate(tmpDateFrom)) Then
+      Return False
+    End If
+
+    ' 終了日が不正な形式で入力されている
+    If (False = String.IsNullOrEmpty(tmpDateTo) AndAlso False = IsDate(tmpDateTo)) Then
+      Return False
+    End If
+
+    ' 開始日・終了日が入力されている場合は前後関係をチェック
+    If False = String.IsNullOrEmpty(tmpDateFrom) _
+        AndAlso False = String.IsNullOrEmpty(tmpDateTo) Then
+      '開始日が終了日より後
+      If tmpDateFrom > tmpDateTo Then
+        Return False
+      End If
+
+      '開始日が5年以上前
+      If Date.Parse(tmpDateTo) > Date.Parse(tmpDateFrom).AddYears(5) Then
+        Return False
+      End If
+
+    End If
+
+    Return True
+  End Function
 End Class

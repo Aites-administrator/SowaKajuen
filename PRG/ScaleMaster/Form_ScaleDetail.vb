@@ -80,7 +80,11 @@ Public Class Form_ScaleDetail
 
 
   Private Sub OkButton_Click(sender As Object, e As EventArgs) Handles OkButton.Click
-    ClickCreateButton()
+    Try
+      ClickCreateButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub ClickCreateButton()
@@ -113,7 +117,11 @@ Public Class Form_ScaleDetail
 
 
   Private Sub MeClose()
-    Close()
+    Try
+      Close()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub SetInitialProperty()

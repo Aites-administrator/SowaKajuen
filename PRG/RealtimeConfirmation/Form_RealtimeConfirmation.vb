@@ -108,13 +108,17 @@ Public Class Form_RealtimeConfirmation
             End If
         End If
     End Sub
-    Private Sub SendButton_Click(sender As Object, e As EventArgs) Handles SendButton.Click
-        If CheckSelectRow() = False Then
-            MessageBox.Show("行を選択して下さい。", "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error)
-        Else
-            CallProcess("Upload", SetConcat_ScaleNumber)
-        End If
-    End Sub
+  Private Sub SendButton_Click(sender As Object, e As EventArgs) Handles SendButton.Click
+    Try
+      If CheckSelectRow() = False Then
+        MessageBox.Show("行を選択して下さい。", "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error)
+      Else
+        CallProcess("Upload", SetConcat_ScaleNumber)
+      End If
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
+  End Sub
   Private Sub CloseButton_Click(sender As Object, e As EventArgs) Handles CloseButton.Click
     Close()
   End Sub
@@ -221,7 +225,11 @@ Public Class Form_RealtimeConfirmation
         Return sql
     End Function
   Private Sub ReceiveButton_Click(sender As Object, e As EventArgs) Handles ReceiveButton.Click
-    ClickGetJissekiButton()
+    Try
+      ClickGetJissekiButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub ClickGetJissekiButton()
@@ -331,8 +339,8 @@ Public Class Form_RealtimeConfirmation
                 tmpPcaSmsD.実績管理 = tmpDr.Item("JituKanri").ToString
                 tmpPcaSmsD.入数 = tmpDr.Item("Irisu").ToString
                 tmpPcaSmsD.単位 = tmpDr.Item("Tani").ToString
-                tmpPcaSmsD.色 = tmpDr.Item("Iro").ToString
-                tmpPcaSmsD.サイズ = tmpDr.Item("Size").ToString
+        'tmpPcaSmsD.色 = tmpDr.Item("Iro").ToString
+        tmpPcaSmsD.サイズ = tmpDr.Item("Size").ToString
                 tmpPcaSmsD.商品区分1 = tmpDr.Item("ShohinKBN1").ToString
                 tmpPcaSmsD.商品区分2 = tmpDr.Item("ShohinKBN2").ToString
                 tmpPcaSmsD.商品区分3 = tmpDr.Item("ShohinKBN3").ToString
@@ -674,8 +682,8 @@ Public Class Form_RealtimeConfirmation
         sql &= "     ,JituKanri "
         sql &= "     ,Irisu "
         sql &= "     ,Tani "
-        sql &= "     ,Iro "
-        sql &= "     ,Size "
+    'sql &= "     ,Iro "
+    sql &= "     ,Size "
         sql &= "     ,ShohinKBN1 "
         sql &= "     ,ShohinKBN2 "
         sql &= "     ,ShohinKBN3 "

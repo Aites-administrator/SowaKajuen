@@ -200,6 +200,7 @@ Public Class ClsPrintingProcess
       Next
     Catch ex As Exception
       ComWriteErrLog(ex)
+      Throw New Exception(ex.Message)
     End Try
 
   End Sub
@@ -442,58 +443,49 @@ Public Class ClsPrintingProcess
             If DenRowCount Mod MAX_PRINT_COUNT <> 0 Then
 
               For i = 0 To EmptyRowCount - 1
-                For j = 0 To 1
-                  Dim tmpDt As DataTable = prmDt.Clone()
-                  tmpDt.Rows.Clear()
-                  Dim tmpRow As DataRow = tmpDt.NewRow
+                Dim tmpDt As DataTable = prmDt.Clone()
+                tmpDt.Rows.Clear()
+                Dim tmpRow As DataRow = tmpDt.NewRow
 
-                  'TODO 伝票番号、行番号、得意先、発送先、ソート番号=1を入れて追加
-                  tmpRow("DenNo") = row("DenNo")
-                  tmpRow("GyoNo") = row("GyoNo")
-                  tmpRow("NohinDay") = row("NohinDay")
-                  tmpRow("TokuiCD") = row("TokuiCD")
-                  tmpRow("TokuiNm") = row("TokuiNm")
-                  tmpRow("TyokuCd") = row("TyokuCd")
-                  tmpRow("TyokuNM") = row("TyokuNM")
-                  tmpRow("SortNumber") = 1
+                'TODO 伝票番号、行番号、得意先、発送先、ソート番号=1を入れて追加
+                tmpRow("DenNo") = row("DenNo")
+                tmpRow("GyoNo") = row("GyoNo")
+                tmpRow("NohinDay") = row("NohinDay")
+                tmpRow("TokuiCD") = row("TokuiCD")
+                tmpRow("TokuiNm") = row("TokuiNm")
+                tmpRow("TyokuCd") = row("TyokuCd")
+                tmpRow("TyokuNM") = row("TyokuNM")
+                tmpRow("SortNumber") = 1
 
-                  If j = 0 Then
-                    tmpRow("BARCODE_VALUE") = row("BARCODE_VALUE")
-                  Else
-                    tmpRow("BARCODE_VALUE") = ""
-                  End If
+                tmpRow("BARCODE_VALUE") = row("BARCODE_VALUE")
 
-                  sql = SqlInsNohin(prmTableName, tmpRow, dt)
-                  If String.IsNullOrWhiteSpace(sql) = False Then
-                    .Execute(sql)
-                  End If
+                sql = SqlInsNohin(prmTableName, tmpRow, dt)
+                If String.IsNullOrWhiteSpace(sql) = False Then
+                  .Execute(sql)
+                End If
 
-                Next
               Next
             End If
 
           End If
 
+          '''''''''''''''''''''''''''''''''''''''''''''
+          '
+          ' 即時発行をコントロールしないため処理削除
+          '
+          '''''''''''''''''''''''''''''''''''''''''''''
           '即時発行対象の得意先のみ単価を設定
-          Dim tmpTokuiDt As New DataTable
-          _SqlServer.GetResult(tmpTokuiDt, "SELECT * FROM M_TOKUISAKI_PRINT_CTRL WHERE TOKUISAKI_CD = '" & row("TokuiCD") & "' AND INSTANT_PRINT_FLG = 1 ")
-          '即時発行ではない得意先のとき、単価を空にする
-          If tmpTokuiDt.Rows.Count = 0 Then
-            row("Tanka") = ""
+          'Dim tmpTokuiDt As New DataTable
+          '_SqlServer.GetResult(tmpTokuiDt, "SELECT * FROM M_TOKUISAKI_PRINT_CTRL WHERE TOKUISAKI_CD = '" & row("TokuiCD") & "' AND INSTANT_PRINT_FLG = 1 ")
+          ''即時発行ではない得意先のとき、単価を空にする
+          'If tmpTokuiDt.Rows.Count = 0 Then
+          '  row("Tanka") = ""
+          'End If
+
+          sql = SqlInsNohin(prmTableName, row, dt)
+          If String.IsNullOrWhiteSpace(sql) = False Then
+            .Execute(sql)
           End If
-
-          For i = 0 To 1
-            If i = 0 Then
-            Else
-              row("BARCODE_VALUE") = ""
-            End If
-            sql = SqlInsNohin(prmTableName, row, dt)
-            If String.IsNullOrWhiteSpace(sql) = False Then
-              .Execute(sql)
-
-            End If
-
-          Next
         Next
 
         'TODO 必須やること
@@ -550,19 +542,15 @@ Public Class ClsPrintingProcess
     sql &= " , trn_jisseki.ShohinCD "
     sql &= " , trn_jisseki.ShohinNM "
     sql &= " , CASE WHEN "
-    sql &= "     trn_jisseki.ShohinCD >= 100 "
+    sql &= "     trn_jisseki.Irisu = 0 "
     sql &= "     THEN '' "
-    sql &= "     ELSE trn_jisseki.Iro "
+    sql &= "     ELSE trn_jisseki.Irisu "
     sql &= "   END IRISU "
     sql &= " , trn_jisseki.Suryo "
-    sql &= " , CASE WHEN "
-    sql &= "     trn_jisseki.ShohinCD >= 100 "
-    sql &= "     THEN '0' "
-    sql &= "     ELSE trn_jisseki.Tanka "
-    sql &= "   END Tanka "
+    sql &= " , trn_jisseki.Tanka "
     sql &= " , trn_jisseki.UriageKin "
     sql &= " , CASE WHEN "
-    sql &= "     trn_jisseki.ShohinCD >= 100 "
+    sql &= "     trn_jisseki.ShohinCD >=  " & ITEM_10_CODE
     sql &= "     THEN '' "
     sql &= "     ELSE trn_jisseki.Biko "
     sql &= "   END Biko "

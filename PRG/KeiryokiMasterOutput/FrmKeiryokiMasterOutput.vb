@@ -7,8 +7,10 @@ Imports Common.ClsCommonGlobalData
 Imports Common.ClsFunction
 Imports ClsAutoCommunication.ClsAutoCommunication
 Imports ClsPrintingProcess.ClsPrintingProcess
+Imports System.ComponentModel
 
 Public Class FrmKeiryokiMasterOutput
+  Private Const PRG_TITLE As String = "計量器マスタ出力"
 
   Private _service As KeiryokiMasterOutputService
   Private _dtTokuisaki As DataTable
@@ -16,6 +18,12 @@ Public Class FrmKeiryokiMasterOutput
   Private _dtTanto As DataTable
   Private _sqlServer As New ClsSqlServer
   Private _masterImportCompleted As Boolean = False
+
+  ' 画面表示完了フラグ
+  Private _FormLoaded As Boolean = False
+
+  ' データが変更されたかを表すフラグ
+  Private _DgvModified As Boolean = False
 
   ''' <summary>
   ''' 画面起動時の初期処理
@@ -30,6 +38,7 @@ Public Class FrmKeiryokiMasterOutput
       InitializeGrid()
       SearchAllData()
 
+      _FormLoaded = True
     Catch ex As Exception
       ComWriteErrLog(ex, False)
     End Try
@@ -39,7 +48,7 @@ Public Class FrmKeiryokiMasterOutput
   ''' フォームの初期設定
   ''' </summary>
   Private Sub InitializeForm()
-    Me.Text = "計量器マスタ出力"
+    Me.Text = PRG_TITLE
     Me.StartPosition = FormStartPosition.CenterScreen
     Me.KeyPreview = True
   End Sub
@@ -149,15 +158,12 @@ Public Class FrmKeiryokiMasterOutput
     Dim grid As DataGridView = TryCast(sender, DataGridView)
     If grid Is Nothing OrElse grid.CurrentCell Is Nothing Then Return
 
-    Dim columnName As String = grid.CurrentCell.OwningColumn.Name
-    Dim maxBytes As Integer = GetColumnMaxLength(grid, columnName)
-
     ' TextBox.MaxLengthは文字数制御なので、十分大きな値にしておき、
     ' 実際の上限はTextChangedでShift-JISのバイト数として制御する。
     textBox.MaxLength = Integer.MaxValue
-    textBox.Tag = grid.Name & "|" & columnName
 
-    textBox.Tag = grid.Name & "|" & grid.CurrentCell.OwningColumn.Name
+    ' 編集コントロールは複数セルで再利用されるため、
+    ' 前のセルの情報をTagには保持しない。
     AddHandler textBox.KeyPress, AddressOf GridEditingControl_KeyPress
     AddHandler textBox.TextChanged, AddressOf GridEditingControl_TextChanged
   End Sub
@@ -171,17 +177,16 @@ Public Class FrmKeiryokiMasterOutput
 
     Dim textBox As DataGridViewTextBoxEditingControl =
         TryCast(sender, DataGridViewTextBoxEditingControl)
-    If textBox Is Nothing OrElse textBox.Tag Is Nothing Then Return
+    If textBox Is Nothing Then Return
 
-    Dim tag As String = textBox.Tag.ToString()
-    Dim separatorIndex As Integer = tag.IndexOf("|"c)
-    If separatorIndex < 0 Then Return
+    ' 編集コントロールはセル間で再利用されるため、
+    ' Tagに保持した直前セルの情報は使用せず、現在編集中のセルから取得する。
+    Dim grid As DataGridView = textBox.EditingControlDataGridView
+    If grid Is Nothing OrElse grid.CurrentCell Is Nothing Then Return
 
-    Dim gridName As String = tag.Substring(0, separatorIndex)
-    Dim columnName As String = tag.Substring(separatorIndex + 1)
-
-    Dim maxBytes As Integer = GetColumnMaxLengthByGridName(gridName, columnName)
-    If maxBytes = Integer.MaxValue Then Return
+    Dim columnName As String = grid.CurrentCell.OwningColumn.Name
+    Dim maxBytes As Integer = GetColumnMaxLength(grid, columnName)
+    If maxBytes = Integer.MaxValue OrElse maxBytes = 32767 Then Return
 
     Dim value As String = If(textBox.Text, String.Empty)
     Dim enc As Encoding = Encoding.GetEncoding(932)
@@ -207,46 +212,6 @@ Public Class FrmKeiryokiMasterOutput
   ''' <param name="gridName">DataGridView名</param>
   ''' <param name="columnName">対象列名</param>
   ''' <returns>対象列の最大バイト数</returns>
-  Private Function GetColumnMaxLengthByGridName(gridName As String, columnName As String) As Integer
-
-    Select Case gridName
-      Case "dgvTokuisaki"
-        Select Case columnName
-          Case "TokuiCD" : Return 6
-          Case "TokuiNM1" : Return 100
-          Case "Add1" : Return 40
-          Case "Add2" : Return 30
-          Case "ZipCD" : Return 8
-          Case "TelNo" : Return 13
-          Case "FaxNo" : Return 13
-          Case "TokuiInvoiceNumber" : Return 14
-        End Select
-
-      Case "dgvShohin"
-        Select Case columnName
-          Case "ShohinCD" : Return 6
-          Case "ShohinNM" : Return 36
-          Case "Tani" : Return 4
-          Case "ZeikomiKBN" : Return 1
-          Case "HyojunKakaku" : Return 9
-        End Select
-
-      Case "dgvTanto"
-        Select Case columnName
-          Case "CODE" : Return 2
-          Case "NAME" : Return 20
-        End Select
-    End Select
-
-    Return Integer.MaxValue
-  End Function
-
-  ''' <summary>
-  ''' 指定バイト数以内に文字列を切り詰める
-  ''' </summary>
-  ''' <param name="value">入力値</param>
-  ''' <param name="maxBytes">最大バイト数</param>
-  ''' <returns>指定バイト数以内に切り詰めた文字列</returns>
   Private Function TrimToByteLength(value As String, maxBytes As Integer) As String
 
     If String.IsNullOrEmpty(value) Then Return String.Empty
@@ -290,7 +255,7 @@ Public Class FrmKeiryokiMasterOutput
       Case "dgvShohin"
         Select Case columnName
           Case "ShohinCD" : Return 6
-          Case "ShohinNM" : Return 50
+          Case "ShohinNM" : Return 36
           Case "Tani" : Return 4
           Case "ZeikomiKBN" : Return 1
           Case "HyojunKakaku" : Return 9
@@ -315,16 +280,15 @@ Public Class FrmKeiryokiMasterOutput
     If Char.IsControl(e.KeyChar) Then Return
 
     Dim textBox As DataGridViewTextBoxEditingControl = TryCast(sender, DataGridViewTextBoxEditingControl)
-    If textBox Is Nothing OrElse textBox.Tag Is Nothing Then Return
+    If textBox Is Nothing Then Return
 
-    Dim tag As String = textBox.Tag.ToString()
-    Dim separatorIndex As Integer = tag.IndexOf("|")
-    If separatorIndex < 0 Then Return
+    ' 編集コントロールはセル間で再利用されるため、現在編集中のセルから列を取得する。
+    Dim grid As DataGridView = textBox.EditingControlDataGridView
+    If grid Is Nothing OrElse grid.CurrentCell Is Nothing Then Return
 
-    Dim gridName As String = tag.Substring(0, separatorIndex)
-    Dim columnName As String = tag.Substring(separatorIndex + 1)
+    Dim columnName As String = grid.CurrentCell.OwningColumn.Name
 
-    Select Case gridName & "|" & columnName
+    Select Case grid.Name & "|" & columnName
       Case "dgvTokuisaki|TokuiCD", "dgvTokuisaki|ZipCD",
            "dgvShohin|ShohinCD", "dgvShohin|ZeikomiKBN", "dgvShohin|HyojunKakaku",
            "dgvTanto|CODE"
@@ -492,9 +456,14 @@ Public Class FrmKeiryokiMasterOutput
     _dtShohin = _service.GetShohinList(_sqlServer)
     _dtTanto = _service.GetTantoList(_sqlServer)
 
+    _dtTokuisaki.AcceptChanges()
+    _dtShohin.AcceptChanges()
+    _dtTanto.AcceptChanges()
+
     dgvTokuisaki.DataSource = _dtTokuisaki
     dgvShohin.DataSource = _dtShohin
     dgvTanto.DataSource = _dtTanto
+
   End Sub
 
   ''' <summary>
@@ -609,7 +578,7 @@ Public Class FrmKeiryokiMasterOutput
 
       rowView.Row.Delete()
       grid.Refresh()
-
+      _DgvModified = True
     Catch ex As Exception
       ComWriteErrLog(ex, False)
     End Try
@@ -622,44 +591,7 @@ Public Class FrmKeiryokiMasterOutput
   ''' <param name="e">イベント引数</param>
   Private Sub btnOutput_Click(sender As Object, e As EventArgs) Handles btnOutput.Click
     Try
-      dgvTokuisaki.EndEdit()
-      dgvShohin.EndEdit()
-      dgvTanto.EndEdit()
-
-      If MessageBox.Show("計量器マスタCSVを出力します。" & vbCrLf & "よろしいでしょうか。",
-                         "確認", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) = DialogResult.Cancel Then
-        Return
-      End If
-
-      ValidateCodes()
-
-      Dim basePath As String = ReadSettingIniFile("FTP_DOWNLOAD_PATH", "VALUE")
-      If String.IsNullOrWhiteSpace(basePath) Then
-        Throw New Exception("FTP_DOWNLOAD_PATH が設定されていません。")
-      End If
-
-      Dim scaleDt As DataTable = _service.GetScaleList(_sqlServer, "")
-      If scaleDt Is Nothing OrElse scaleDt.Rows.Count = 0 Then
-        MessageBox.Show("登録されている計量器がありません。", "確認", MessageBoxButtons.OK, MessageBoxIcon.Information)
-        Return
-      End If
-
-      LblMessage.Text = "CSV出力中・・・"
-      _service.OutputAllCsv(_dtTokuisaki, _dtShohin, _dtTanto, scaleDt, basePath, _sqlServer)
-      LblMessage.Text = "CSV出力完了"
-
-      ' 出力したCSVを既存のマスタ取込で取り込む。
-      _masterImportCompleted = False
-      CallGetMaster()
-      If Not _masterImportCompleted Then
-        Return
-      End If
-
-      ' 計量器取込後、PC側で必要な項目をDBへ反映する。
-      _service.UpdatePcFields(_dtTokuisaki, _dtShohin, _dtTanto, _sqlServer)
-
-      MessageBox.Show("CSV出力およびマスタ取込が完了しました。", "完了", MessageBoxButtons.OK, MessageBoxIcon.Information)
-
+      ClickCreateButton()
     Catch ex As Exception
       ComWriteErrLog(ex, False)
       MessageBox.Show(ex.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error)
@@ -883,24 +815,17 @@ Public Class FrmKeiryokiMasterOutput
   ''' <summary>
   ''' 既存のマスタ取込処理を呼び出す
   ''' </summary>
-  Private Sub CallGetMaster()
-    Dim dr As DialogResult
-    Dim Concat_ScaleNumber As String = String.Empty
+  Private Sub CallGetMaster(prmScaleNumber As String)
     Try
-      dr = MessageBox.Show("マスタ取込を行います。" & vbCrLf & "よろしいでしょうか。", "確認", MessageBoxButtons.OKCancel, MessageBoxIcon.Information)
-      If dr = DialogResult.Cancel Then
-        _masterImportCompleted = False
-        Exit Sub
-      End If
 
       LblMessage.Text = "得意先マスタ取込中・・・"
-      GetMaster("CustomerMasterDownload", Concat_ScaleNumber)
+      GetMaster("CustomerMasterDownload", prmScaleNumber)
       LblMessage.Text = "得意先マスタ取込完了しました。 商品マスタ取込中・・・"
 
-      GetMaster("ItemMasterDownload", Concat_ScaleNumber)
+      GetMaster("ItemMasterDownload", prmScaleNumber)
       LblMessage.Text = "商品マスタ取込完了しました。担当者取込中・・・"
 
-      GetMaster("TantoshaMasterDownload", Concat_ScaleNumber)
+      GetMaster("TantoshaMasterDownload", prmScaleNumber)
       LblMessage.Text = "担当者マスタ取込完了"
 
       ''商品登録
@@ -913,7 +838,8 @@ Public Class FrmKeiryokiMasterOutput
       MessageBox.Show("マスタ取込終了しました。" & vbCrLf & "処理結果をご確認下さい。", "確認", MessageBoxButtons.OK, MessageBoxIcon.Information)
 
     Catch ex As Exception
-      ComWriteErrLog(ex, False)
+      LblMessage.Text = ex.Message
+      ComWriteErrLog(ex)
       Throw
     End Try
   End Sub
@@ -1049,7 +975,23 @@ Public Class FrmKeiryokiMasterOutput
   ''' <param name="sender">イベント発生元</param>
   ''' <param name="e">イベント引数</param>
   Private Sub btnClose_Click(sender As Object, e As EventArgs) Handles btnClose.Click
-    Me.Close()
+
+    Try
+      If _DgvModified Then
+        If typMsgBoxResult.RESULT_NO =
+        ComMessageBox("編集中です。登録しますか？", PRG_TITLE, typMsgBox.MSG_WARNING, typMsgBoxButton.BUTTON_YESNO) Then
+          Me.Close()
+        Else
+          ClickCreateButton()
+        End If
+      Else
+        Me.Close()
+      End If
+
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
+
   End Sub
 
   ''' <summary>
@@ -1065,4 +1007,73 @@ Public Class FrmKeiryokiMasterOutput
     End Try
   End Sub
 
+
+
+
+  Private Sub dgvShohin_CellValueChanged(sender As Object, e As DataGridViewCellEventArgs) Handles dgvShohin.CellValueChanged _
+                                                                                                  , dgvTokuisaki.CellValueChanged _
+                                                                                                  , dgvTanto.CellValueChanged
+    If _FormLoaded Then
+      _DgvModified = True
+    End If
+
+  End Sub
+
+
+  ''' <summary>
+  ''' マスタ出力/登録処理
+  ''' </summary>
+  ''' <param name="sender"></param>
+  ''' <param name="e"></param>
+  ''' <remarks>
+  '''   Grid上で編集したデータが未保存の場合は確認メッセージを表示する
+  ''' </remarks>
+  Private Sub ClickCreateButton()
+    Try
+      dgvTokuisaki.EndEdit()
+      dgvShohin.EndEdit()
+      dgvTanto.EndEdit()
+
+      If MessageBox.Show("計量器マスタCSVを出力します。" & vbCrLf & "よろしいでしょうか。",
+                         "確認", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) = DialogResult.Cancel Then
+        Return
+      End If
+
+      ValidateCodes()
+
+      Dim basePath As String = ReadSettingIniFile("FTP_DOWNLOAD_PATH", "VALUE")
+      If String.IsNullOrWhiteSpace(basePath) Then
+        Throw New Exception("FTP_DOWNLOAD_PATH が設定されていません。")
+      End If
+
+      Dim scaleDt As DataTable = _service.GetScaleList(_sqlServer, "")
+      If scaleDt Is Nothing OrElse scaleDt.Rows.Count = 0 Then
+        MessageBox.Show("登録されている計量器がありません。", "確認", MessageBoxButtons.OK, MessageBoxIcon.Information)
+        Return
+      End If
+
+      LblMessage.Text = "CSV出力中・・・"
+      _service.OutputAllCsv(_dtTokuisaki, _dtShohin, _dtTanto, scaleDt, basePath, _sqlServer)
+      LblMessage.Text = "CSV出力完了"
+
+      ' 出力したCSVを既存のマスタ取込で取り込む。
+      _masterImportCompleted = False
+      CallGetMaster(scaleDt.Rows(0).Item("ip_address").ToString)
+      If Not _masterImportCompleted Then
+        Return
+      End If
+
+      ' 計量器取込後、PC側で必要な項目をDBへ反映する。
+      _service.UpdatePcFields(_dtTokuisaki, _dtShohin, _dtTanto, _sqlServer)
+
+      MessageBox.Show("CSV出力およびマスタ取込が完了しました。", "完了", MessageBoxButtons.OK, MessageBoxIcon.Information)
+
+      ' データ編集フラグを解除
+      _DgvModified = False
+
+    Catch ex As Exception
+      Throw New Exception(ex.Message)
+    End Try
+
+  End Sub
 End Class

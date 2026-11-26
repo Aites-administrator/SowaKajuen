@@ -61,4 +61,9 @@ Public Class ClsCommonGlobalData
   ''' 実績ファイル名
   ''' </summary>
   Public Shared ReadOnly TRAN_FILE_NAME As String = "40TRAN"
+
+  ''' <summary>
+  ''' 10%商品基準コード
+  ''' </summary>
+  Public Shared ReadOnly ITEM_10_CODE As Integer = 100
 End Class

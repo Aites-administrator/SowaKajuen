@@ -170,7 +170,7 @@ Partial Class FrmKeiryokiMasterOutput
     Me.btnOutput.Location = New System.Drawing.Point(1040, 170)
     Me.btnOutput.Name = "btnOutput"
     Me.btnOutput.Size = New System.Drawing.Size(135, 55)
-    Me.btnOutput.Text = "F5:CSV出力"
+    Me.btnOutput.Text = "F5:登録"
     Me.btnOutput.UseVisualStyleBackColor = True
 
     Me.btnBarcodePrint.Font = New System.Drawing.Font("Segoe UI", 12.0!)

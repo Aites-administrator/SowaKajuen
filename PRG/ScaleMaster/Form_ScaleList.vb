@@ -36,10 +36,8 @@ Public Class Form_ScaleList
 
     'ヘッダーの整列設定
     For i As Integer = 0 To 1
-      ScaleDetail.Columns(i).DefaultCellStyle.Alignment =
-   DataGridViewContentAlignment.MiddleCenter
-      ScaleDetail.Columns(i).HeaderCell.Style.Alignment =
-  DataGridViewContentAlignment.MiddleCenter
+      ScaleDetail.Columns(i).DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
+      ScaleDetail.Columns(i).HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter
     Next
 
     SelectScaleMaster()
@@ -118,7 +116,11 @@ Public Class Form_ScaleList
     child.Show()
   End Sub
   Private Sub UpdateButton_Click(sender As Object, e As EventArgs) Handles UpdateButton.Click
-    ClickUpdateButton()
+    Try
+      ClickUpdateButton()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
 
   Private Sub ScaleDetail_DoubleClick(sender As Object, e As EventArgs) Handles ScaleDetail.DoubleClick
@@ -136,7 +138,11 @@ Public Class Form_ScaleList
 
   End Sub
   Private Sub DeleteButton_Click(sender As Object, e As EventArgs) Handles DeleteButton.Click
-    DeleteScaleMaster()
+    Try
+      DeleteScaleMaster()
+    Catch ex As Exception
+      ComWriteErrLog(ex, False)
+    End Try
   End Sub
   'Private Sub ScaleDetail_CellClick(sender As Object, e As DataGridViewCellEventArgs) Handles ScaleDetail.CellClick
   '    If ScaleDetail.CurrentRow.Cells(2).Value Then
@@ -173,6 +179,7 @@ Public Class Form_ScaleList
       With tmpDb
         SqlServer.GetResult(tmpDt, sql)
         If tmpDt.Rows.Count = 0 Then
+          Me.ScaleDetail.Rows.Clear()
           MessageBox.Show("計量器マスタにデータが登録されていません。", "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error)
         Else
           WriteDetail(tmpDt, ScaleDetail)
@@ -277,4 +284,5 @@ Public Class Form_ScaleList
     Call WriteExecuteLog([GetType]().Name, System.Reflection.MethodBase.GetCurrentMethod().Name, sql)
     Return sql
   End Function
+
 End Class

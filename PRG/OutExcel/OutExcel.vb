@@ -526,7 +526,7 @@ Public Class OutExcel
         DataGridView1.Rows(tmpCnt).Cells("発送先名").Value = tmpRow("発送先名").ToString
         DataGridView1.Rows(tmpCnt).Cells("商品コード").Value = tmpRow("商品コード").ToString
         DataGridView1.Rows(tmpCnt).Cells("商品名").Value = tmpRow("商品名").ToString
-        DataGridView1.Rows(tmpCnt).Cells("尾数").Value = tmpRow("尾数").ToString 'なし
+        DataGridView1.Rows(tmpCnt).Cells("個数").Value = tmpRow("個数").ToString 'なし
         DataGridView1.Rows(tmpCnt).Cells("重量").Value = tmpRow("重量").ToString 'なし
         DataGridView1.Rows(tmpCnt).Cells("単位").Value = tmpRow("単位").ToString
         DataGridView1.Rows(tmpCnt).Cells("単価").Value = tmpRow("単価").ToString
@@ -603,7 +603,7 @@ Public Class OutExcel
     DataGridView1.Columns.Add(SetColumn("発送先名"))
     DataGridView1.Columns.Add(SetColumn("商品コード"))
     DataGridView1.Columns.Add(SetColumn("商品名"))
-    DataGridView1.Columns.Add(SetColumn("尾数"))
+    DataGridView1.Columns.Add(SetColumn("個数"))
     DataGridView1.Columns.Add(SetColumn("重量"))
     DataGridView1.Columns.Add(SetColumn("単位"))
     DataGridView1.Columns.Add(SetColumn("単価"))
@@ -725,7 +725,8 @@ Public Class OutExcel
     sql &= "	,	TyokuNM 発送先名 "
     sql &= "	,	ShohinCD 商品コード "
     sql &= "	,	ShohinNM 商品名 "
-    sql &= "	,	Iro 尾数 "
+    sql &= "	,	Irisu 個数 "
+    'sql &= "	,	Iro 尾数 "
     sql &= "	,	Suryo 重量 "
     sql &= "	,	Tani 単位 "
     sql &= "	,	Tanka 単価 "
@@ -814,8 +815,8 @@ Public Class OutExcel
       .Columns("商品名").AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells
       .Columns("商品名").MinimumWidth = 100
 
-      .Columns("尾数").AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells
-      .Columns("尾数").MinimumWidth = 50
+      .Columns("個数").AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells
+      .Columns("個数").MinimumWidth = 50
 
       .Columns("単位").AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells
       .Columns("単位").MinimumWidth = 50
@@ -837,7 +838,7 @@ Public Class OutExcel
     End With
 
     With DataGridView1
-      .Columns("尾数").DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight
+      .Columns("個数").DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight
       .Columns("重量").DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight
       .Columns("単価").DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight
       .Columns("金額").DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight

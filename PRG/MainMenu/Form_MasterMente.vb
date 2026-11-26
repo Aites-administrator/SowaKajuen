@@ -159,7 +159,7 @@ Public Class Form_MasterMente
         tmpPcaSmsD.実績管理 = tmpDr.Item("JituKanri").ToString
         tmpPcaSmsD.入数 = tmpDr.Item("Irisu").ToString
         tmpPcaSmsD.単位 = tmpDr.Item("Tani").ToString
-        tmpPcaSmsD.色 = tmpDr.Item("Iro").ToString
+        'tmpPcaSmsD.色 = tmpDr.Item("Iro").ToString
         tmpPcaSmsD.サイズ = tmpDr.Item("Size").ToString
         tmpPcaSmsD.商品区分1 = tmpDr.Item("ShohinKBN1").ToString
         tmpPcaSmsD.商品区分2 = tmpDr.Item("ShohinKBN2").ToString
@@ -297,7 +297,7 @@ Public Class Form_MasterMente
     sql &= "     ,JituKanri "
     sql &= "     ,Irisu "
     sql &= "     ,Tani "
-    sql &= "     ,Iro "
+    'sql &= "     ,Iro "
     sql &= "     ,Size "
     sql &= "     ,ShohinKBN1 "
     sql &= "     ,ShohinKBN2 "

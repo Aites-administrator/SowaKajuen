@@ -147,10 +147,10 @@ Public Class ClsComDatabase
       Case TypProvider.sqlServer
         ProviderName = "SQLOLEDB"
       Case TypProvider.Mdb
-                ProviderName = "Microsoft.ACE.OLEDB.12.0"
-            Case TypProvider.Accdb
-                ProviderName = "Microsoft.ACE.OLEDB.12.0"
-            Case Else
+        ProviderName = "Microsoft.ACE.OLEDB.12.0"
+      Case TypProvider.Accdb
+        ProviderName = "Microsoft.ACE.OLEDB.12.0"
+      Case Else
         Call Err.Raise(9999, "GetProviderName", "適切なプロバイダーが設定されていません")
     End Select
 
@@ -269,7 +269,9 @@ Public Class ClsComDatabase
 
       If (prmLog = False) Then
         If (_Provider = TypProvider.sqlServer) Then
-          'Call WriteExecuteLog(sql)
+          Call WriteExecuteLog(If(New StackFrame(1).GetMethod()?.Name, "不明") _
+                              , System.Reflection.MethodBase.GetCurrentMethod().Name _
+                              , sql.Replace(vbCrLf, " "))
         End If
       End If
 
@@ -323,6 +325,12 @@ Public Class ClsComDatabase
 
       If _TrnRunnig = False Then
         ReleaseTrnCmt()
+      End If
+
+      If (_Provider = TypProvider.sqlServer) Then
+        Call WriteExecuteLog(If(New StackFrame(1).GetMethod()?.Name, "不明") _
+                              , System.Reflection.MethodBase.GetCurrentMethod().Name _
+                              , sql.Replace(vbCrLf, " "))
       End If
 
     Catch ex As Exception
